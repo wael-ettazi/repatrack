@@ -15,10 +15,3 @@ export function formaterMontant(valeur) {
   if (valeur === null || valeur === undefined || valeur === "") return "-";
   return Number(valeur).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " DH";
 }
-
-// Date et heure actuelles au format "2026-11-08T10:00:00" (heure locale)
-export function maintenantISO() {
-  const d = new Date();
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-  return d.toISOString().slice(0, 19);
-}

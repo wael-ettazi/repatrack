@@ -1,9 +1,9 @@
 import { createContext, useContext, useState } from "react";
-import { connecter } from "../services/authService";
+import { connecter, deconnecter } from "../services/authService";
+import { CLE_SESSION } from "../services/api";
 
-// Contexte d'authentification : l'utilisateur connecté est conservé dans localStorage
-// pour que la session survive à un rafraîchissement de la page.
-const CLE_SESSION = "repatrack_session";
+// Contexte d'authentification : l'utilisateur connecté et son jeton Sanctum sont conservés
+// dans localStorage pour que la session survive à un rafraîchissement de la page.
 const AuthContext = createContext(null);
 
 function lireSession() {
@@ -23,7 +23,12 @@ export function AuthProvider({ children }) {
     setUtilisateur(session);
   }
 
-  function logout() {
+  async function logout() {
+    try {
+      await deconnecter(); // le jeton est supprimé côté serveur
+    } catch (e) {
+      // Jeton déjà expiré ou serveur injoignable : on déconnecte quand même côté navigateur
+    }
     localStorage.removeItem(CLE_SESSION);
     setUtilisateur(null);
   }

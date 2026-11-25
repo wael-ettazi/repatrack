@@ -1,7 +1,9 @@
 import api from "./api";
 
+// Les règles métier (ex. RG1 : client avec appareils non supprimable) sont vérifiées par l'API Laravel
+
 export async function listerClients() {
-  const r = await api.get("/clients", { params: { _sort: "nom", _order: "asc" } });
+  const r = await api.get("/clients");
   return r.data;
 }
 
@@ -11,17 +13,10 @@ export async function creerClient(client) {
 }
 
 export async function modifierClient(id, client) {
-  const r = await api.put(`/clients/${id}`, { ...client, id });
+  const r = await api.put(`/clients/${id}`, client);
   return r.data;
 }
 
-// Règle métier : un client qui possède des appareils ne peut pas être supprimé
 export async function supprimerClient(id) {
-  const appareils = await api.get("/appareils", { params: { clientId: id } });
-  if (appareils.data.length > 0) {
-    throw new Error(
-      `Suppression impossible : ce client possède ${appareils.data.length} appareil(s). Supprimez d'abord ses appareils.`,
-    );
-  }
   await api.delete(`/clients/${id}`);
 }

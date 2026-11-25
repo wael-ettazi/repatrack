@@ -82,7 +82,7 @@ export default function Utilisateurs() {
                   </td>
                   <td>{u.technicien ? u.technicien.nom : "-"}</td>
                   <td className="actions-ligne">
-                    <button className="btn btn-petit btn-secondaire" onClick={() => setFormulaire({ ...u, technicien: undefined, technicienId: u.technicienId || "" })}>
+                    <button className="btn btn-petit btn-secondaire" onClick={() => setFormulaire({ ...u, technicien: undefined, motDePasse: "", technicienId: u.technicienId || "" })}>
                       Modifier
                     </button>
                     <button className="btn btn-petit btn-danger" onClick={() => setASupprimer(u)}>
@@ -129,9 +129,10 @@ function FormulaireUtilisateur({ utilisateur, techniciens, onFermer, onEnregistr
     const err = nettoyerErreurs({
       nom: obligatoire(valeurs.nom, "Le nom"),
       email: emailValide(valeurs.email),
+      // Le mot de passe est obligatoire à la création ; en modification, vide = on garde l'ancien
       motDePasse:
-        obligatoire(valeurs.motDePasse, "Le mot de passe") ||
-        (valeurs.motDePasse.length < 6 ? "Le mot de passe doit contenir au moins 6 caractères." : ""),
+        (!modification && obligatoire(valeurs.motDePasse, "Le mot de passe")) ||
+        (valeurs.motDePasse && valeurs.motDePasse.length < 6 ? "Le mot de passe doit contenir au moins 6 caractères." : ""),
       technicienId: valeurs.role === "TECHNICIEN" ? obligatoire(valeurs.technicienId, "Le technicien lié") : "",
     });
     setErreurs(err);
@@ -163,8 +164,8 @@ function FormulaireUtilisateur({ utilisateur, techniciens, onFermer, onEnregistr
         <Champ libelle="Email *" erreur={erreurs.email}>
           <input type="email" value={valeurs.email} onChange={changer("email")} />
         </Champ>
-        <Champ libelle="Mot de passe *" erreur={erreurs.motDePasse}>
-          <input type="text" value={valeurs.motDePasse} onChange={changer("motDePasse")} />
+        <Champ libelle={modification ? "Nouveau mot de passe (vide = inchangé)" : "Mot de passe *"} erreur={erreurs.motDePasse}>
+          <input type="password" autoComplete="new-password" value={valeurs.motDePasse} onChange={changer("motDePasse")} />
         </Champ>
         <Champ libelle="Rôle">
           <select value={valeurs.role} onChange={changer("role")}>

@@ -1,7 +1,7 @@
 import api from "./api";
 
 export async function listerPieces() {
-  const r = await api.get("/pieces", { params: { _sort: "nom", _order: "asc" } });
+  const r = await api.get("/pieces");
   return r.data;
 }
 
@@ -11,16 +11,12 @@ export async function creerPiece(piece) {
 }
 
 export async function modifierPiece(id, piece) {
-  const r = await api.put(`/pieces/${id}`, { ...piece, id });
+  const r = await api.put(`/pieces/${id}`, piece);
   return r.data;
 }
 
-// Une pièce utilisée dans un ticket ne peut pas être supprimée (on garde l'historique des coûts)
+// RG4 (pièce utilisée dans un ticket non supprimable) : vérifiée par l'API
 export async function supprimerPiece(id) {
-  const lignes = await api.get("/ticketPieces", { params: { pieceId: id } });
-  if (lignes.data.length > 0) {
-    throw new Error("Suppression impossible : cette pièce est utilisée dans des tickets.");
-  }
   await api.delete(`/pieces/${id}`);
 }
 

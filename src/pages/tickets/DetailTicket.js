@@ -252,8 +252,8 @@ export default function DetailTicket() {
                   <tr key={l.id}>
                     <td>{l.piece.nom}</td>
                     <td>{l.quantite}</td>
-                    <td>{formaterMontant(l.piece.prixUnitaire)}</td>
-                    <td>{formaterMontant(l.quantite * l.piece.prixUnitaire)}</td>
+                    <td>{formaterMontant(l.prixUnitaire)}</td>
+                    <td>{formaterMontant(l.quantite * l.prixUnitaire)}</td>
                     <td className="actions-ligne">
                       {!termine && (
                         <button

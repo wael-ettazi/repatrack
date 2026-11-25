@@ -11,14 +11,15 @@
     "recharts": "^2.15.0"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2",
-    "json-server": "0.17.4"
+    "concurrently": "^8.2.2"
   },
   "scripts": {
-    "server": "json-server --watch db.json --port 3001",
+    "server": "cd backend && php artisan serve --port=8000",
     "client": "react-scripts start",
     "dev": "concurrently -n API,WEB -c blue,green \"npm run server\" \"npm run client\"",
-    "build": "react-scripts build"
+    "build": "react-scripts build",
+    "db:reset": "cd backend && php artisan migrate:fresh --seed",
+    "test:api": "cd backend && php artisan test"
   },
   "eslintConfig": {
     "extends": [
