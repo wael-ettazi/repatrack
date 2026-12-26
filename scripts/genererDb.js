@@ -1,4 +1,6 @@
-// Génère db.json (données de test). Usage : node scripts/genererDb.js
+// Génère db.json (données de test). Usage : npm run db:reset
+// Les dates sont calculées par rapport à aujourd'hui, ou à la date donnée en paramètre :
+//   node scripts/genererDb.js 2026-11-08T20:00:12   (données des captures du rapport)
 const fs = require("fs");
 const path = require("path");
 
@@ -73,8 +75,9 @@ const defTickets = [
   [5, 1, "Réparation refusée par le client (trop cher)", "ANNULE", "BASSE", 14, 600, 0, null, []],
 ];
 
-const AUJ = new Date(); // dates relatives à aujourd hui
-const iso = (d) => d.toISOString().slice(0, 19);
+const AUJ = process.argv[2] ? new Date(process.argv[2]) : new Date();
+// Heure locale, comme maintenantISO() dans src/utils/format.js
+const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 const ajouterJours = (d, n) => new Date(d.getTime() + n * 86400000);
 
 const tickets = [];
@@ -118,7 +121,9 @@ defTickets.forEach((t, i) => {
   });
 
   t[9].forEach(([pieceId, quantite]) => {
-    ticketPieces.push({ id: ticketPieces.length + 1, ticketId: id, pieceId, quantite });
+    // Prix copié sur la ligne : il ne change plus si le prix de la pièce est modifié
+    const prixUnitaire = pieces.find((p) => p.id === pieceId).prixUnitaire;
+    ticketPieces.push({ id: ticketPieces.length + 1, ticketId: id, pieceId, quantite, prixUnitaire });
   });
 });
 

@@ -5,12 +5,21 @@ export async function listerPieces() {
   return r.data;
 }
 
+// La référence d'une pièce doit être unique
+async function verifierReferenceUnique(reference, idExclu) {
+  const r = await api.get("/pieces");
+  const existe = r.data.some((p) => p.reference.toLowerCase() === reference.trim().toLowerCase() && p.id !== idExclu);
+  if (existe) throw new Error("Cette référence est déjà utilisée par une autre pièce.");
+}
+
 export async function creerPiece(piece) {
+  await verifierReferenceUnique(piece.reference);
   const r = await api.post("/pieces", piece);
   return r.data;
 }
 
 export async function modifierPiece(id, piece) {
+  await verifierReferenceUnique(piece.reference, id);
   const r = await api.put(`/pieces/${id}`, { ...piece, id });
   return r.data;
 }

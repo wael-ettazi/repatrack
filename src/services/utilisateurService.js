@@ -21,14 +21,23 @@ async function verifierEmailUnique(email, idExclu) {
   if (existe) throw new Error("Cet email est déjà utilisé par un autre compte.");
 }
 
+// Un technicien possède au plus un compte de connexion
+async function verifierTechnicienLibre(technicienId, idExclu) {
+  if (!technicienId) return;
+  const r = await api.get("/utilisateurs", { params: { technicienId } });
+  if (r.data.some((u) => u.id !== idExclu)) throw new Error("Ce technicien possède déjà un compte.");
+}
+
 export async function creerUtilisateur(utilisateur) {
   await verifierEmailUnique(utilisateur.email);
+  await verifierTechnicienLibre(utilisateur.technicienId);
   const r = await api.post("/utilisateurs", utilisateur);
   return r.data;
 }
 
 export async function modifierUtilisateur(id, utilisateur) {
   await verifierEmailUnique(utilisateur.email, id);
+  await verifierTechnicienLibre(utilisateur.technicienId, id);
   const r = await api.put(`/utilisateurs/${id}`, { ...utilisateur, id });
   return r.data;
 }

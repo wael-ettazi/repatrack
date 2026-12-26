@@ -15,10 +15,11 @@
     "json-server": "0.17.4"
   },
   "scripts": {
-    "server": "json-server --watch db.json --port 3001",
+    "server": "node serveur.js",
     "client": "react-scripts start",
     "dev": "concurrently -n API,WEB -c blue,green \"npm run server\" \"npm run client\"",
-    "build": "react-scripts build"
+    "build": "react-scripts build",
+    "db:reset": "node scripts/genererDb.js"
   },
   "eslintConfig": {
     "extends": [

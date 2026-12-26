@@ -7,9 +7,9 @@ import { maintenantISO } from "../utils/format";
 // car il n'y a pas de vrai backend : json-server ne fait que stocker les données.
 
 // ---------- Calcul du coût : calculerCout() du diagramme de classes ----------
-// coût = somme(quantité x prix unitaire des pièces) + main d'oeuvre
+// coût = somme(quantité x prix unitaire figé sur la ligne) + main d'oeuvre
 export function calculerCout(lignes, mainDoeuvre) {
-  const totalPieces = lignes.reduce((total, l) => total + l.quantite * (l.piece ? l.piece.prixUnitaire : 0), 0);
+  const totalPieces = lignes.reduce((total, l) => total + l.quantite * Number(l.prixUnitaire), 0);
   return totalPieces + Number(mainDoeuvre || 0);
 }
 
@@ -169,7 +169,12 @@ export async function ajouterPiece(ticketId, pieceId, quantite) {
     const ligne = existantes.data[0];
     await api.patch(`/ticketPieces/${ligne.id}`, { quantite: ligne.quantite + qte });
   } else {
-    await api.post("/ticketPieces", { ticketId: Number(ticketId), pieceId: Number(pieceId), quantite: qte });
+    await api.post("/ticketPieces", {
+      ticketId: Number(ticketId),
+      pieceId: Number(pieceId),
+      quantite: qte,
+      prixUnitaire: piece.prixUnitaire, // prix figé au moment de l'ajout
+    });
   }
 
   const r = await api.patch(`/pieces/${pieceId}`, { stock: piece.stock - qte });
