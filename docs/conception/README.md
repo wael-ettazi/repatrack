@@ -6,7 +6,7 @@ Ce dossier contient la conception de la base de données MySQL de la version **L
 |---|---|
 | [`mcd.svg`](mcd.svg) / [`mcd.png`](mcd.png) | Modèle Conceptuel de Données (MCD), notation Merise |
 | [`mld.svg`](mld.svg) / [`mld.png`](mld.png) | Modèle Logique de Données (MLD), schéma relationnel |
-| [`repatrack_mpd.sql`](repatrack_mpd.sql) | Modèle Physique de Données (MPD) : script SQL MySQL 8, exporté de la base créée par les migrations |
+| [`creation_tables.sql`](creation_tables.sql) | Modèle Physique de Données (MPD) : script SQL MySQL 8 de création des tables, équivalent aux migrations |
 
 Les images `.png` sont en haute résolution pour être insérées dans le rapport Word ; les `.svg` restent nets à n'importe quel zoom.
 
@@ -41,9 +41,9 @@ Les images `.png` sont en haute résolution pour être insérées dans le rappor
 | stock | Quantité disponible | Entier | — | ≥ 0 | PIECE |
 | prix_unitaire | Prix de vente actuel (DH) | Décimal | 10,2 | ≥ 0 | PIECE |
 | seuil_alerte | Seuil de stock bas | Entier | — | ≥ 0 | PIECE |
-| quantite | Quantité utilisée sur un ticket | Entier | — | ≥ 1 | *Utiliser* |
-| prix_unitaire | Prix de la pièce au moment de l'ajout | Décimal | 10,2 | ≥ 0 | *Utiliser* |
-| id_historique | Identifiant de la ligne d'historique | Entier | — | Identifiant relatif | HISTORIQUE_STATUT |
+| quantite | Quantité utilisée sur un ticket | Entier | — | ≥ 1 | *UTILISER* |
+| prix_unitaire | Prix de la pièce au moment de l'ajout | Décimal | 10,2 | ≥ 0 | *UTILISER* |
+| id_historique | Identifiant de la ligne d'historique | Entier | — | Identifiant | HISTORIQUE_STATUT |
 | ancien_statut | Statut précédent (vide à la création) | Liste | — | Facultatif | HISTORIQUE_STATUT |
 | nouveau_statut | Nouveau statut | Liste | — | Obligatoire | HISTORIQUE_STATUT |
 | date_changement | Date du changement | Date-heure | — | Obligatoire | HISTORIQUE_STATUT |
@@ -73,11 +73,11 @@ Les images `.png` sont en haute résolution pour être insérées dans le rappor
 | RG11 | Supprimer un ticket supprime son historique et ses lignes de pièces | clés étrangères `ON DELETE CASCADE` |
 | RG12 | Un technicien n'accède qu'aux tickets qui lui sont assignés | `TicketPolicy` + filtre de `TicketController@index` |
 | RG13 | Coût total = somme (quantité × prix unitaire) + main-d'œuvre | `Ticket::calculerCout()` |
-| RG14 *(nouvelle)* | Le prix d'une pièce est figé sur le ticket au moment de l'ajout | colonne `ticket_pieces.prix_unitaire` |
-| RG15 *(nouvelle)* | Un technicien possède au plus un compte de connexion | index `UNIQUE` sur `utilisateurs.technicien_id` |
-| RG16 *(nouvelle)* | Une pièce n'apparaît qu'une fois par ticket (on augmente la quantité) | index `UNIQUE (ticket_id, piece_id)` |
+| RG14 | Le prix d'une pièce est figé sur le ticket au moment de l'ajout | colonne `ticket_pieces.prix_unitaire` |
+| RG15 | Un technicien possède au plus un compte de connexion | index `UNIQUE` sur `utilisateurs.technicien_id` |
+| RG16 | Une pièce n'apparaît qu'une fois par ticket (on augmente la quantité) | index `UNIQUE (ticket_id, piece_id)` |
 
-RG14 corrige la limite « prix non figé sur le ticket » citée dans le rapport. Les modifications du stock et du ticket sont faites dans une **transaction** (`DB::transaction`), ce qui corrige aussi la limite « opérations non atomiques ».
+Les règles RG1 à RG16 sont celles du rapport. Les modifications du stock et du ticket sont faites dans une **transaction** (`DB::transaction`), ce qui corrige la limite « opérations non atomiques » citée dans le rapport.
 
 ## 3. Modèle Conceptuel de Données (MCD)
 
@@ -87,24 +87,24 @@ RG14 corrige la limite « prix non figé sur le ticket » citée dans le rapport
 
 | Entité | Identifiant | Propriétés |
 |---|---|---|
-| CLIENT | id | nom, telephone, email, notes |
-| APPAREIL | id | type, marque, modele, numero_serie |
-| TICKET | id | probleme, statut, priorite, date_creation, date_livraison, cout_estime, main_doeuvre, cout_final |
-| PIECE | id | nom, reference, stock, prix_unitaire, seuil_alerte |
-| TECHNICIEN | id | nom, specialite |
-| UTILISATEUR | id | nom, email, mot_de_passe, role |
-| HISTORIQUE_STATUT | id (relatif au ticket) | ancien_statut, nouveau_statut, date_changement |
+| CLIENT | id_client | nom, telephone, email, notes |
+| APPAREIL | id_appareil | type, marque, modele, numero_serie |
+| TICKET | id_ticket | probleme, statut, priorite, date_creation, date_livraison, cout_estime, main_doeuvre, cout_final |
+| PIECE | id_piece | nom, reference, stock, prix_unitaire, seuil_alerte |
+| TECHNICIEN | id_technicien | nom, specialite |
+| UTILISATEUR | id_utilisateur | nom, email, mot_de_passe, role |
+| HISTORIQUE_STATUT | id_historique | ancien_statut, nouveau_statut, date_changement |
 
 ### Associations et cardinalités
 
 | Association | Entité A | Card. A | Entité B | Card. B | Lecture |
 |---|---|---|---|---|---|
-| **Posséder** | CLIENT | 0,n | APPAREIL | 1,1 | Un client possède 0 à n appareils ; un appareil appartient à un seul client. |
-| **Concerner** | APPAREIL | 0,n | TICKET | 1,1 | Un appareil peut avoir plusieurs réparations ; un ticket concerne un seul appareil. |
-| **Être assigné** | TECHNICIEN | 0,n | TICKET | 0,1 | Un technicien traite 0 à n tickets ; un ticket a 0 ou 1 technicien (pas encore assigné à la création). |
-| **Utiliser** *(quantite, prix_unitaire)* | TICKET | 0,n | PIECE | 0,n | Un ticket utilise 0 à n pièces ; une pièce sert dans 0 à n tickets. |
-| **Historiser** | TICKET | 1,n | HISTORIQUE_STATUT | (1,1) | Un ticket a au moins une ligne d'historique (RECU) ; une ligne appartient à un seul ticket et n'existe pas sans lui. |
-| **Disposer** | TECHNICIEN | 0,1 | UTILISATEUR | 0,1 | Un technicien a au plus un compte ; un compte est lié à au plus un technicien (l'administrateur n'en a pas). |
+| **POSSEDER** | CLIENT | 0,N | APPAREIL | 1,1 | Un client possède 0 à n appareils ; un appareil appartient à un seul client. |
+| **CONCERNER** | APPAREIL | 0,N | TICKET | 1,1 | Un appareil peut avoir plusieurs réparations ; un ticket concerne un seul appareil. |
+| **ASSIGNER** | TECHNICIEN | 0,N | TICKET | 0,1 | Un technicien traite 0 à n tickets ; un ticket a 0 ou 1 technicien (pas encore assigné à la création). |
+| **UTILISER** *(quantite, prix_unitaire)* | TICKET | 0,N | PIECE | 0,N | Un ticket utilise 0 à n pièces ; une pièce sert dans 0 à n tickets. |
+| **HISTORISER** | TICKET | 1,N | HISTORIQUE_STATUT | 1,1 | Un ticket a au moins une ligne d'historique (RECU) ; une ligne appartient à un seul ticket et n'existe pas sans lui. |
+| **AVOIR_COMPTE** | TECHNICIEN | 0,1 | UTILISATEUR | 0,1 | Un technicien a au plus un compte ; un compte est lié à au plus un technicien (l'administrateur n'en a pas). |
 
 Le ticket n'est **pas** relié directement au client : on retrouve le client par l'appareil, ce qui évite une donnée redondante.
 
@@ -113,11 +113,11 @@ Le ticket n'est **pas** relié directement au client : on retrouve le client par
 Règles de passage appliquées :
 
 1. **Chaque entité devient une table** ; son identifiant devient la clé primaire `id`.
-2. **Association binaire (1,1) — (0,n)** (*Posséder*, *Concerner*, *Historiser*) : la clé primaire du côté `n` migre comme **clé étrangère** dans la table du côté `1,1` (ex. `appareils.client_id`).
-3. **Association (0,1) — (0,n)** (*Être assigné*) : même règle, mais la clé étrangère accepte `NULL` (`tickets.technicien_id`).
-4. **Association (0,1) — (0,1)** (*Disposer*) : la clé étrangère est placée d'un seul côté (`utilisateurs.technicien_id`), avec une contrainte `UNIQUE` pour garder le « au plus 1 ».
-5. **Association (0,n) — (0,n)** (*Utiliser*) : elle devient une **table d'association** `ticket_pieces` qui reçoit les deux clés étrangères et les propriétés de l'association (`quantite`, `prix_unitaire`).
-6. **Identification relative** (*Historiser*, cardinalité (1,1)) : la table `historique_statuts` reçoit `ticket_id`, avec suppression en cascade (composition).
+2. **Association binaire (1,1) — (0,N)** (*POSSEDER*, *CONCERNER*, *HISTORISER*) : la clé primaire du côté `n` migre comme **clé étrangère** dans la table du côté `1,1` (ex. `appareils.client_id`).
+3. **Association (0,1) — (0,N)** (*ASSIGNER*) : même règle, mais la clé étrangère accepte `NULL` (`tickets.technicien_id`).
+4. **Association (0,1) — (0,1)** (*AVOIR_COMPTE*) : la clé étrangère est placée d'un seul côté (`utilisateurs.technicien_id`), avec une contrainte `UNIQUE` pour garder le « au plus 1 ».
+5. **Association (0,N) — (0,N)** (*UTILISER*) : elle devient une **table d'association** `ticket_pieces` qui reçoit les deux clés étrangères et les propriétés de l'association (`quantite`, `prix_unitaire`).
+6. **Composition** (*HISTORISER*) : une ligne d'historique n'existe pas sans son ticket, donc la clé étrangère `ticket_id` a une suppression en cascade.
 
 > En Merise pur, la clé primaire de `ticket_pieces` serait le couple `(#ticket_id, #piece_id)`. Laravel préfère une clé `id` auto-incrémentée sur chaque table : on garde donc `id` comme clé primaire et on ajoute une contrainte `UNIQUE (ticket_id, piece_id)`, ce qui garantit exactement la même règle.
 
@@ -138,7 +138,7 @@ Notation : clé primaire <u>soulignée</u>, clé étrangère précédée de `#`.
 
 ## 6. Modèle Physique de Données (MPD)
 
-Le MPD est la base **MySQL 8** réelle. Il est créé par les **migrations Laravel** (`php artisan migrate`), et le script SQL équivalent est dans [`repatrack_mpd.sql`](repatrack_mpd.sql).
+Le MPD est la base **MySQL 8** réelle. Il est créé par les **migrations Laravel** (`php artisan migrate`), et le script SQL équivalent est dans [`creation_tables.sql`](creation_tables.sql).
 
 Choix physiques :
 

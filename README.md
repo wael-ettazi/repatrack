@@ -10,7 +10,7 @@ Application web qui gère les clients, leurs appareils, les tickets de réparati
 ## Architecture
 
 ```
-Navigateur ── React (localhost:3000) ──axios + jeton Sanctum──▶ API Laravel (localhost:8000/api) ──Eloquent──▶ MySQL (base repatrack)
+Navigateur ── React (localhost:3000) ──axios + jeton Sanctum──▶ API Laravel (localhost:8000/api) ──Eloquent──▶ MySQL (base gestion_reparations)
 ```
 
 | Couche | Technologie | Rôle |
@@ -31,9 +31,9 @@ La conception de la base (dictionnaire de données, **MCD, MLD, MPD**) est dans 
 
 ## Installation (une seule fois)
 
-1. Démarrer **MySQL** dans Laragon (*Start All*) et créer la base `repatrack` (HeidiSQL ou phpMyAdmin), ou en ligne de commande :
+1. Démarrer **MySQL** dans Laragon (*Start All*) et créer la base `gestion_reparations` (HeidiSQL ou phpMyAdmin), ou en ligne de commande :
    ```bash
-   mysql -u root -e "CREATE DATABASE repatrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+   mysql -u root -e "CREATE DATABASE gestion_reparations CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
    ```
 2. Installer l'API Laravel :
    ```bash
